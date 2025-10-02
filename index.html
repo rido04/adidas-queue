@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Adidas Queue Display</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .queue-item {
+        animation: slideIn 0.5s ease-out;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+      .pulse-dot {
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+      @keyframes bounce {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-10px);
+        }
+      }
+      .bounce-text {
+        animation: bounce 2s ease-in-out infinite;
+      }
+      @keyframes rotate {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .rotating {
+        animation: rotate 20s linear infinite;
+      }
+      .glow-white {
+        box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+      }
+      .glow-black {
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+      }
+    </style>
+  </head>
+  <body class="bg-black min-h-screen text-white overflow-hidden">
+    <!-- Header -->
+    <div class="bg-white text-black shadow-2xl border-b-4 border-black relative overflow-hidden">
+      <!-- Watermark Logos -->
+      <div class="absolute inset-0 opacity-5 pointer-events-none">
+        <svg class="absolute top-2 right-20 w-24 h-24 rotating" viewBox="0 0 100 100" fill="currentColor">
+          <!-- Trefoil Logo -->
+          <path
+            d="M50,10 C30,10 15,25 15,45 C15,55 20,63 27,68 C25,72 24,77 24,82 C24,92 32,100 42,100 C47,100 52,98 55,94 C58,98 63,100 68,100 C78,100 86,92 86,82 C86,77 85,72 83,68 C90,63 95,55 95,45 C95,25 80,10 60,10 C56,10 53,11 50,12 C47,11 44,10 50,10 Z M35,45 C35,35 43,27 53,27 C63,27 71,35 71,45 C71,50 69,54 66,57 C63,54 58,52 53,52 C48,52 43,54 40,57 C37,54 35,50 35,45 Z"
+          />
+        </svg>
+        <svg class="absolute bottom-4 left-20 w-32 h-32" viewBox="0 0 100 50" fill="currentColor">
+          <!-- 3-Stripes -->
+          <rect x="10" y="10" width="15" height="30" transform="skewX(-15)" />
+          <rect x="35" y="10" width="15" height="30" transform="skewX(-15)" />
+          <rect x="60" y="10" width="15" height="30" transform="skewX(-15)" />
+        </svg>
+      </div>
+
+      <div class="container mx-auto px-8 py-6 relative z-10">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-6">
+            <!-- Trefoil Logo -->
+            <img src="3-foil.ico" alt="" class="w-16 h-16" />
+
+            <div>
+              <h1 class="text-5xl font-black tracking-tighter">ORDER QUEUE</h1>
+            </div>
+
+            <!-- 3-Stripes Logo -->
+            <svg class="w-12 h-16" viewBox="0 0 100 50" fill="currentColor">
+              <rect x="10" y="10" width="15" height="30" transform="skewX(-15)" />
+              <rect x="35" y="10" width="15" height="30" transform="skewX(-15)" />
+              <rect x="60" y="10" width="15" height="30" transform="skewX(-15)" />
+            </svg>
+          </div>
+
+          <div class="text-right">
+            <div class="flex items-center gap-3 justify-end">
+              <div class="w-3 h-3 bg-black rounded-full pulse-dot ring-4 ring-gray-300"></div>
+              <span class="text-2xl font-black">LIVE</span>
+            </div>
+            <div id="lastUpdate" class="text-base text-gray-700 mt-1 font-semibold">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content - Split Screen -->
+    <div class="grid grid-cols-2 gap-0 h-[calc(100vh-140px)]">
+      <!-- LEFT SIDE - PROCESSING (WHITE) -->
+      <div class="bg-gradient-to-br from-gray-100 via-white to-gray-200 text-black p-6 overflow-y-auto border-r-4 border-black">
+        <!-- Section Header -->
+        <div class="bg-black text-white rounded-2xl p-4 mb-6 border-4 border-white glow-black sticky top-0 z-10">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              <div>
+                <h2 class="text-3xl font-black tracking-tight">PROCESSING</h2>
+              </div>
+            </div>
+            <div id="processingCount" class="text-5xl font-black">0</div>
+          </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingProcessing" class="text-center py-10">
+          <div class="inline-block animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-black"></div>
+          <p class="mt-4 text-xl font-bold">Loading...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyProcessing" class="hidden bg-white rounded-2xl p-8 text-center border-4 border-black shadow-xl">
+          <svg class="w-16 h-16 mx-auto mb-4 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <h3 class="text-2xl font-black">No Orders</h3>
+        </div>
+
+        <!-- Processing Queue Grid -->
+        <div id="processingContainer" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <!-- Processing items here -->
+        </div>
+      </div>
+
+      <!-- RIGHT SIDE - DONE (BLACK) -->
+      <div class="bg-gradient-to-br from-gray-900 via-black to-gray-800 p-6 overflow-y-auto">
+        <!-- Section Header -->
+        <div class="bg-white text-black rounded-2xl p-4 mb-6 border-4 border-black glow-white sticky top-0 z-10">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              <div>
+                <h2 class="text-3xl font-black tracking-tight">COMPLETED</h2>
+              </div>
+            </div>
+            <div id="doneCount" class="text-5xl font-black">0</div>
+          </div>
+        </div>
+
+        <!-- Take Order Message -->
+        <div class="bg-white text-black rounded-2xl p-6 mb-6 text-center border-4 border-white glow-white">
+          <div class="bounce-text inline-block">
+            <svg class="w-16 h-16 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M7 11l5-5m0 0l5 5m-5-5v12"></path>
+            </svg>
+          </div>
+          <h3 class="text-3xl font-black mb-2">TAKE YOUR ORDER</h3>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingDone" class="text-center py-10">
+          <div class="inline-block animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-white"></div>
+          <p class="mt-4 text-xl font-bold">Loading...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyDone" class="hidden bg-gray-900 rounded-2xl p-8 text-center border-4 border-white shadow-xl">
+          <svg class="w-16 h-16 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <h3 class="text-2xl font-black">No Completed Orders</h3>
+        </div>
+
+        <!-- Done Queue Grid -->
+        <div id="doneContainer" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <!-- Done items here -->
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ⚠️ GANTI URL INI dengan URL backend Laravel kamu
+      const API_URL = "https://adidas.mix.medialoger.com/api/queue";
+      const REFRESH_INTERVAL = 5000; // 5 detik
+
+      let previousProcessingIds = [];
+      let previousDoneIds = [];
+
+      async function fetchQueue() {
+        try {
+          const response = await fetch(API_URL);
+
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+
+          const result = await response.json();
+
+          if (result.success) {
+            const processingOrders = result.data.filter((order) => order.status === "pending" || order.status === "processing");
+            const doneOrders = result.data.filter((order) => order.status === "completed" || order.status === "done");
+
+            displayQueue(processingOrders, "processing");
+            displayQueue(doneOrders, "done");
+            hideLoading();
+          } else {
+            throw new Error("Response tidak valid");
+          }
+
+          const now = new Date();
+          document.getElementById("lastUpdate").textContent = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        } catch (error) {
+          console.error("Error fetching queue:", error);
+          hideLoading();
+        }
+      }
+
+      function displayQueue(orders, type) {
+        const container = document.getElementById(`${type}Container`);
+        const emptyState = document.getElementById(`empty${type === "processing" ? "Processing" : "Done"}`);
+        const countEl = document.getElementById(`${type === "processing" ? "processing" : "done"}Count`);
+
+        countEl.textContent = orders.length;
+
+        if (orders.length === 0) {
+          container.innerHTML = "";
+          emptyState.classList.remove("hidden");
+          return;
+        }
+
+        emptyState.classList.add("hidden");
+
+        const currentOrderIds = orders.map((order) => order.id);
+        const previousIds = type === "processing" ? previousProcessingIds : previousDoneIds;
+
+        if (JSON.stringify(currentOrderIds) !== JSON.stringify(previousIds)) {
+          container.innerHTML = orders.map((order, index) => createQueueCard(order, index + 1, type)).join("");
+
+          if (type === "processing") {
+            previousProcessingIds = currentOrderIds;
+          } else {
+            previousDoneIds = currentOrderIds;
+          }
+        }
+      }
+
+      function createQueueCard(order, queueNumber, type) {
+        const customerName = order.customer_name || "Customer";
+        const orderCode = order.order_code || "-";
+
+        if (type === "processing") {
+          return `
+            <div class="queue-item bg-white text-black rounded-2xl p-6 border-4 border-black shadow-2xl transform hover:scale-105 transition-transform">
+              <div class="flex justify-center mb-4">
+                <div class="bg-black text-white w-16 h-16 rounded-xl flex items-center justify-center text-3xl font-black shadow-lg border-4 border-white">
+                  ${queueNumber}
+                </div>
+              </div>
+              <div class="text-center mb-3">
+                <div class="text-xs text-gray-600 mb-1 font-bold uppercase">Order Code</div>
+                <div class="text-2xl font-black tracking-tight break-all leading-tight">
+                  ${orderCode}
+                </div>
+              </div>
+              <div class="text-center pt-3 border-t-2 border-black">
+                <div class="text-xs text-gray-600 mb-1 font-bold uppercase">Customer</div>
+                <div class="text-xl font-black">
+                  ${customerName}
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="queue-item bg-gray-900 text-white rounded-2xl p-6 border-4 border-white shadow-2xl transform hover:scale-105 transition-transform glow-white">
+              <div class="flex justify-center mb-4">
+                <div class="bg-white text-black w-16 h-16 rounded-xl flex items-center justify-center text-3xl font-black shadow-lg border-4 border-black">
+                  ${queueNumber}
+                </div>
+              </div>
+              <div class="text-center mb-3">
+                <div class="text-xs text-gray-400 mb-1 font-bold uppercase">Order Code</div>
+                <div class="text-2xl font-black tracking-tight break-all leading-tight">
+                  ${orderCode}
+                </div>
+              </div>
+              <div class="text-center pt-3 border-t-2 border-white">
+                <div class="text-xs text-gray-400 mb-1 font-bold uppercase">Customer</div>
+                <div class="text-xl font-black">
+                  ${customerName}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      function hideLoading() {
+        document.getElementById("loadingProcessing").classList.add("hidden");
+        document.getElementById("loadingDone").classList.add("hidden");
+      }
+
+      fetchQueue();
+      setInterval(fetchQueue, REFRESH_INTERVAL);
+    </script>
+  </body>
+</html>
